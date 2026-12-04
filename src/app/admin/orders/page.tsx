@@ -1,4 +1,5 @@
 "use client";
+import { Pagination, usePaged } from "@/components/Pagination";
 import { Fragment, useState } from "react";
 import { get, post, rs } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
@@ -15,6 +16,7 @@ type Dlg = { kind: "discount" | "refund" | "review" | "reject"; o?: Order; refun
 export default function Orders() {
   const { me } = useAuth(); const p = me!.policy; const [status, setStatus] = useState(""); const [open, setOpen] = useState<string | null>(null);
   const { data, loading, error, reload } = useLoad(() => get<Order[]>(rs("/orders"), { status: status || undefined, limit: 200 }), [status]);
+  const pg = usePaged(data ?? [], 25, status);
   const refunds = useLoad(() => (p.canApproveRefund ? get<any[]>(rs("/refunds"), { status: "PENDING" }) : Promise.resolve([])), []);
   const events = useLoad(() => (open ? get<any[]>(rs(`/orders/${open}/events`)) : Promise.resolve([])), [open]);
   const [dlg, setDlg] = useState<Dlg>(null); const [f, setF] = useState({ type: "DISCOUNT", mode: "percent", value: "", reason: "" }); const [busy, setBusy] = useState(false);
@@ -36,7 +38,7 @@ export default function Orders() {
       {(refunds.data?.length ?? 0) > 0 && <Card className="mb-4 border-l-4 border-l-amber-400 p-4"><h2 className="mb-2 font-bold">Refunds waiting for you</h2><ul className="divide-y divide-gray-100 text-sm">{refunds.data!.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span><b>{r.orderNumber}</b> · {nairaText(r.amount)} · “{r.reason}” · asked by {r.requestedByName}</span>{r.requestedBy !== me!.id ? <span className="flex gap-2"><Button size="sm" loading={busy} onClick={() => decideRefund(r)}>Approve</Button><Button size="sm" variant="ghost" onClick={() => ask("reject", undefined, r)}>Reject</Button></span> : <span className="text-xs text-outline">your own request</span>}</li>)}</ul></Card>}
       <Card>{loading && !data ? <Spinner /> : (
         <Table head={["Ticket", "Table", "When", "Waiter", "Customer", { t: "Total", right: true }, "Status"]} empty={!data?.length}>
-          {data?.map((o) => { const net = o.total - (o.discountAmount ?? 0) - (o.refundedAmount ?? 0); return (<Fragment key={o.id}>
+          {pg.slice.map((o) => { const net = o.total - (o.discountAmount ?? 0) - (o.refundedAmount ?? 0); return (<Fragment key={o.id}>
             <tr onClick={() => setOpen(open === o.id ? null : o.id)} className="cursor-pointer hover:bg-surface-low"><Td className="font-semibold">{o.number}</Td><Td>{o.tableName}</Td><Td>{fmtDateTime(o.createdAt)}</Td><Td>{o.waiterName}</Td><Td>{o.customerName ?? "—"}</Td><Td right>{nairaText(o.total)}{(o.discountAmount || o.refundedAmount) ? <div className="text-xs text-outline">net {nairaText(net)}</div> : null}</Td><Td><Badge tone={TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>{o.cancelReview === "PENDING" && <Badge tone="red">Review</Badge>}</Td></tr>
             {open === o.id && <tr><td colSpan={7} className="bg-surface-low px-6 py-3 text-sm">
               <ul>{o.items.map((l, i) => <li key={i}>{l.qty}× {l.name}{l.note ? ` (${l.note})` : ""} — {nairaText(l.qty * l.price)}</li>)}</ul>{o.note && <p className="mt-1 text-amber-ink">Note: {o.note}</p>}
@@ -46,7 +48,7 @@ export default function Orders() {
               <div className="mt-3 border-t border-gray-200 pt-2"><p className="label mb-1">History</p>{events.loading && !events.data ? <span className="text-xs text-outline">Loading…</span> : <ul className="space-y-0.5 text-xs text-ink-variant">{(events.data ?? []).map((e: any) => <li key={e.id}>{fmtDateTime(e.createdAt)} · {e.fromStatus ? `${STATUS_LABEL[e.fromStatus] ?? e.fromStatus} → ` : "Created as "}{STATUS_LABEL[e.toStatus] ?? e.toStatus} · {e.byName}{e.reason ? ` · “${e.reason}”` : ""}</li>)}</ul>}</div>
             </td></tr>}
           </Fragment>); })}
-        </Table>)}</Card>
+        </Table>)}<Pagination page={pg.page} pages={pg.pages} total={pg.total} size={pg.size} onPage={pg.setPage} /></Card>
       <Modal open={!!dlg} onClose={() => setDlg(null)} title={dlg ? { discount: `Discount ${dlg.o?.number}`, refund: `Refund ${dlg.o?.number}`, review: `Review cancellation ${dlg.o?.number}`, reject: "Reject refund" }[dlg.kind] : ""} footer={<><Button variant="ghost" onClick={() => setDlg(null)}>Cancel</Button><Button loading={busy} disabled={f.reason.trim().length < 3 || (["discount", "refund"].includes(dlg?.kind ?? "") && !(dlg?.kind === "discount" && f.type === "COMPLIMENTARY") && !Number(f.value))} onClick={submit}>Confirm</Button></>}>
         {dlg && <div className="space-y-3">
           {dlg.kind === "discount" && <><Field label="Kind"><Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}><option value="DISCOUNT">Discount</option><option value="COMPLIMENTARY">Complimentary (free) · owner only</option></Select></Field>

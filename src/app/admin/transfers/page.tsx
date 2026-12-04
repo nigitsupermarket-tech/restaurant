@@ -1,4 +1,5 @@
 "use client";
+import { Paged } from "@/components/Pagination";
 import { useState } from "react";
 import { PackageCheck, Truck, AlertTriangle } from "lucide-react";
 import { get, post, rs } from "@/lib/api";
@@ -28,10 +29,10 @@ export default function Transfers() {
       {tab !== "disc" ? <>
         {list.error && <ErrorBox text={list.error} retry={list.reload} />}
         <Card>{list.loading && !list.data ? <Spinner /> : (
-          <Table head={["Invoice", "Dispatched", "Status", { t: "Sent", right: true }, { t: "Counted in", right: true }, "Open issues", ""]} empty={!list.data?.length}>
-            {list.data?.map((t) => <tr key={t.id}><Td className="font-semibold">{t.invoiceNo}<div className="text-xs font-normal text-outline">by {t.dispatchedByName ?? "warehouse"}</div></Td><Td className="text-xs">{fmtDateTime(t.dispatchedAt)}{t.dispatchNote && <div className="text-outline">{t.dispatchNote}</div>}</Td><Td><Badge tone={TONE[t.status]}>{t.status.replace(/_/g, " ")}</Badge></Td><Td right>{t.sentPieces}</Td><Td right>{t.receivedPieces}</Td><Td>{t.openDiscrepancies ? <Badge tone="red">{t.openDiscrepancies}</Badge> : "—"}</Td>
+          <Paged rows={list.data ?? []} resetKey={tab}>{(rows) => <Table head={["Invoice", "Dispatched", "Status", { t: "Sent", right: true }, { t: "Counted in", right: true }, "Open issues", ""]} empty={!list.data?.length}>
+            {rows.map((t) => <tr key={t.id}><Td className="font-semibold">{t.invoiceNo}<div className="text-xs font-normal text-outline">by {t.dispatchedByName ?? "warehouse"}</div></Td><Td className="text-xs">{fmtDateTime(t.dispatchedAt)}{t.dispatchNote && <div className="text-outline">{t.dispatchNote}</div>}</Td><Td><Badge tone={TONE[t.status]}>{t.status.replace(/_/g, " ")}</Badge></Td><Td right>{t.sentPieces}</Td><Td right>{t.receivedPieces}</Td><Td>{t.openDiscrepancies ? <Badge tone="red">{t.openDiscrepancies}</Badge> : "—"}</Td>
               <Td className="text-right"><Button size="sm" variant={t.status === "DISPATCHED" || t.status === "PARTIALLY_RECEIVED" ? "primary" : "ghost"} onClick={() => setOpenId(t.id)}>{t.status === "DISPATCHED" || t.status === "PARTIALLY_RECEIVED" ? (p.canReceive ? "Count in" : "View") : "View"}</Button></Td></tr>)}
-          </Table>)}</Card></> : <Discrepancies data={disc.data} loading={disc.loading} error={disc.error} reload={disc.reload} canResolve={p.canResolveDiscrepancy} />}
+          </Table>}</Paged>)}</Card></> : <Discrepancies data={disc.data} loading={disc.loading} error={disc.error} reload={disc.reload} canResolve={p.canResolveDiscrepancy} />}
       {openId && <Detail id={openId} canReceive={p.canReceive} onClose={() => { setOpenId(null); list.reload(); disc.reload(); }} />}
     </>
   );
@@ -76,12 +77,12 @@ function Discrepancies({ data, loading, error, reload, canResolve }: { data: any
     {error && <ErrorBox text={error} retry={reload} />}
     {data && <p className="mb-3 text-sm text-ink-variant"><b>{data.summary.open}</b> open{data.summary.openValue > 0 && <> worth {nairaText(data.summary.openValue)}</>} · {data.summary.resolved} resolved{data.summary.oldestOpenDays > 0 && <> · oldest open {data.summary.oldestOpenDays} days</>}</p>}
     <Card>{loading && !data ? <Spinner /> : (
-      <Table head={["Transfer", "Item", "Kind", { t: "Qty", right: true }, { t: "Value", right: true }, "Why", "Status", ""]} empty={!data?.rows.length}>
-        {data?.rows.map((x: any) => <tr key={x.id}><Td className="text-xs">{x.transferRef}<div className="text-outline">{fmtDateTime(x.createdAt)}</div></Td><Td className="font-semibold">{x.itemName}</Td><Td><Badge tone={DTONE[x.type]}>{x.type.replace(/_/g, " ")}</Badge></Td><Td right>{x.qty} {x.unit}</Td><Td right>{nairaText(x.value ?? 0)}</Td>
+      <Paged rows={data?.rows ?? []}>{(rows: any[]) => <Table head={["Transfer", "Item", "Kind", { t: "Qty", right: true }, { t: "Value", right: true }, "Why", "Status", ""]} empty={!data?.rows.length}>
+        {rows.map((x: any) => <tr key={x.id}><Td className="text-xs">{x.transferRef}<div className="text-outline">{fmtDateTime(x.createdAt)}</div></Td><Td className="font-semibold">{x.itemName}</Td><Td><Badge tone={DTONE[x.type]}>{x.type.replace(/_/g, " ")}</Badge></Td><Td right>{x.qty} {x.unit}</Td><Td right>{nairaText(x.value ?? 0)}</Td>
           <Td className="max-w-[240px] text-xs">{x.reason}{x.evidenceUrls?.map((u: string) => <a key={u} href={u} target="_blank" rel="noreferrer" className="ml-2 text-brand-700 underline">photo</a>)}</Td>
           <Td>{x.status === "OPEN" ? <Badge tone="red">Open</Badge> : <><Badge tone="green">{x.resolution?.replace(/_/g, " ")}</Badge><div className="text-xs text-outline">{x.resolvedByName}{x.resolutionNote ? ` · ${x.resolutionNote}` : ""}</div></>}</Td>
           <Td className="text-right">{x.status === "OPEN" && canResolve && <Button size="sm" onClick={() => { setR(x); setRes("ACCEPTED"); }}>Resolve</Button>}</Td></tr>)}
-      </Table>)}</Card>
+      </Table>}</Paged>)}</Card>
     <Modal open={!!r} onClose={() => setR(null)} title="Resolve discrepancy" footer={<><Button variant="ghost" onClick={() => setR(null)}>Cancel</Button><Button loading={busy} disabled={note.trim().length < 3} onClick={save}>Resolve</Button></>}>
       {r && <div className="space-y-3"><p className="text-sm">{r.type.replace(/_/g, " ").toLowerCase()}: <b>{r.qty} {r.unit} of {r.itemName}</b> on {r.transferRef}. Resolving records the outcome only. It never moves stock.</p>
         <Field label="Outcome"><Select value={res} onChange={(e) => setRes(e.target.value)}><option value="ACCEPTED">Accepted (no further action)</option><option value="CREDIT_DUE">Credit due from the warehouse</option><option value="RESEND">Warehouse to resend</option><option value="RETURNED">Returned to the warehouse</option><option value="WRITTEN_OFF">Written off</option></Select></Field>

@@ -41,10 +41,10 @@ export function MenuScreen({ data, qty, onAdd, onChange, footer, overlay, bottom
 
   return (
     <div className="relative h-full w-full overflow-hidden text-white" style={{ background: data.site.background ? `url(${data.site.background}) center/cover` : FALLBACK_BG }}>
-      <div className="absolute inset-0 bg-black/75" />
+      <div className="absolute inset-0 bg-black/[0.88]" />
       <div className="relative z-10 flex h-full flex-col">
         {/* top bar */}
-        <div className="relative z-20 shrink-0 border-b border-white/10 bg-black/85 px-5 pb-3 pt-4 backdrop-blur-xl">
+        <div className="relative z-20 shrink-0 border-b border-white/15 bg-white/[0.08] px-5 pb-3 pt-4 shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150">
           <div className="flex items-center justify-between gap-3">
             <LogoMark site={data.site} light size={34} />
             <div className="flex items-center gap-3">

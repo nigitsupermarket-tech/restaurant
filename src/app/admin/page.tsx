@@ -95,9 +95,20 @@ function Operations({ o, role }: { o: any; role: string }) {
 }
 
 function StockBlock({ s, money }: { s: any; money: boolean }) {
-  return <Section title="Stock" hint={money ? `${s.items} items · worth ${nairaText(s.value)}${s.uncosted ? ` (${s.uncosted} have no cost yet)` : ""}` : `${s.items} items`}>
-    {s.out.length > 0 && <p className="mb-2 text-sm"><Badge tone="red">Out</Badge> {s.out.join(", ")}</p>}
-    {s.low.length ? <ul className="space-y-1 text-sm">{s.low.slice(0, 8).map((x: any) => <li key={x.id} className="flex justify-between"><span>{x.name}</span><span><b>{x.qty}</b> {x.unit} <span className="text-xs text-outline">(low at {x.lowAt})</span></span></li>)}</ul> : s.out.length ? null : <p className="text-sm text-ink-variant">Nothing is running low.</p>}
+  const total = Math.max(1, s.items); const seg = [{ k: "ok", n: s.ok, label: "In stock", cls: "bg-brand-600" }, { k: "low", n: s.lowCount, label: "Running low", cls: "bg-amber-500" }, { k: "out", n: s.outCount, label: "Out", cls: "bg-error" }];
+  const Row = ({ x, tone }: { x: any; tone: "red" | "amber" }) => (
+    <li className="flex items-center gap-3 py-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {x.image ? <img src={x.image} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-low text-xs font-bold text-outline">{x.name.charAt(0)}</span>}
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{x.name}</span>
+      <span className="text-right text-sm"><Badge tone={tone}>{x.qty <= 0 ? "Out" : `${x.qty} ${x.unit}`}</Badge>{x.lowAt > 0 && <span className="mt-0.5 block text-[11px] text-outline">low at {x.lowAt}</span>}</span>
+    </li>);
+  return <Section title="Stock" hint={money ? `${s.items} items${s.value != null ? ` · worth ${nairaText(s.value)}` : ""}${s.uncosted ? ` · ${s.uncosted} without a cost` : ""}` : `${s.items} items`}>
+    <div className="mb-3 flex h-3 overflow-hidden rounded-full bg-surface-low" role="img" aria-label={seg.map((x) => `${x.n} ${x.label.toLowerCase()}`).join(", ")}>{seg.map((x) => x.n > 0 && <div key={x.k} className={`${x.cls} first:rounded-l-full last:rounded-r-full`} style={{ width: `${(x.n / total) * 100}%` }} />)}</div>
+    <div className="mb-3 grid grid-cols-3 gap-2 text-center">{seg.map((x) => <div key={x.k} className="rounded-xl bg-surface-low px-2 py-2"><p className="num text-xl font-bold">{x.n}</p><p className="flex items-center justify-center gap-1 text-[11px] text-ink-variant"><span className={`h-2 w-2 rounded-full ${x.cls}`} />{x.label}</p></div>)}</div>
+    {s.out.length + s.low.length === 0 ? <p className="py-3 text-center text-sm text-ink-variant">Everything is above its low level.</p> : (
+      <ul className="divide-y divide-gray-100">{s.out.slice(0, 4).map((x: any) => <Row key={x.id} x={x} tone="red" />)}{s.low.slice(0, 5).map((x: any) => <Row key={x.id} x={x} tone="amber" />)}</ul>)}
+    {s.outCount + s.lowCount > 9 && <p className="mt-1 text-xs text-outline">and {s.outCount + s.lowCount - Math.min(9, s.out.slice(0, 4).length + s.low.slice(0, 5).length)} more</p>}
     <div className="mt-3"><Link2 href="/admin/stock/">Open stock</Link2></div>
   </Section>;
 }

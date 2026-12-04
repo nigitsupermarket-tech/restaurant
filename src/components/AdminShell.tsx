@@ -1,5 +1,6 @@
 "use client";
 import { Credit } from "./Credit";
+import { NotificationBell } from "./NotificationBell";
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,6 +28,9 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { href: "/admin/stocktakes/", label: "Stocktakes", Icon: ClipboardCheck, show: (p) => p.canStocktake || p.canViewStocktake || p.canCount },
     { href: "/admin/recipes/", label: "Recipes", Icon: BookOpen, show: (p) => p.canViewStock },
     { href: "/admin/stock-reports/", label: "Stock reports", Icon: PieChart, show: (p) => p.canViewStock && p.reportScope !== "NONE" },
+  ] },
+  { title: "Help", items: [
+    { href: "/admin/guide/", label: "Guide", Icon: BookOpen, show: () => true },
   ] },
   { title: "Setup", items: [
     { href: "/admin/menu/", label: "Menu", Icon: UtensilsCrossed, show: (p) => p.canEditMenu },
@@ -79,6 +83,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-gray-100 bg-white px-4 lg:px-6">
           <button className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
           <div className="hidden lg:block" />
+          <div className="flex items-center gap-1">
+          {me.policy.canAdmin !== false && <NotificationBell />}
           <div className="relative">
             <button onClick={() => setMenu(!menu)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-gray-100" aria-haspopup="menu" aria-expanded={menu}>
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">{me.name.charAt(0).toUpperCase()}</span>
@@ -93,6 +99,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <button onClick={async () => { setMenu(false); await logout(); router.replace("/login/"); }} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" />Sign out</button>
               </div>
             </>)}
+          </div>
           </div>
         </header>
         <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-8">{children}<Credit className="text-ink-variant" /></main>

@@ -1,4 +1,5 @@
 "use client";
+import { Pagination, usePaged } from "@/components/Pagination";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -18,6 +19,7 @@ function Inner() { const id = useSearchParams().get("id"); return id ? <Detail i
 function List() {
   const { me } = useAuth(); const p = me!.policy;
   const { data, loading, error, reload } = useLoad(() => get<any[]>(rs("/stocktakes")), []);
+  const pg = usePaged(data ?? [], 25, "");
   const [mk, setMk] = useState<{ title: string; blind: boolean; assigned: string[] } | null>(null); const [busy, setBusy] = useState(false);
   const counters = useLoad(() => (p.canStocktake ? get<any[]>(rs("/stocktakes/counters")) : Promise.resolve([])), []);
   const start = async () => { if (!mk) return; setBusy(true); try { const s = await post<any>(rs("/stocktakes"), { title: mk.title, blind: mk.blind, assignedTo: mk.assigned }); toast.ok("Stocktake started"); location.href = `/admin/stocktakes/?id=${s.id}`; } catch (e) { toast.err(friendlyError(e)); setBusy(false); } };
@@ -26,8 +28,8 @@ function List() {
     {error && <ErrorBox text={error} retry={reload} />}
     <Card>{loading && !data ? <Spinner /> : (
       <Table head={["Number", "Title", "Status", "Counters", { t: "Counted", right: true }, "Started", ""]} empty={!data?.length}>
-        {data?.map((s) => <tr key={s.id}><Td className="font-semibold">{s.number}</Td><Td>{s.title}{s.blind && <EyeOff className="ml-1.5 inline h-3.5 w-3.5 text-outline" aria-label="Blind count" />}</Td><Td><Badge tone={TONE[s.status]}>{s.status}</Badge></Td><Td className="text-xs">{(s.assignedTo ?? []).map((a: any) => a.name).join(", ") || "Anyone with access"}</Td><Td right>{s.counted}/{s.lines}</Td><Td className="text-xs">{fmtDateTime(s.createdAt)}<div className="text-outline">{s.createdByName}</div></Td><Td className="text-right"><Link href={`/admin/stocktakes/?id=${s.id}`}><Button size="sm" variant="ghost">Open</Button></Link></Td></tr>)}
-      </Table>)}</Card>
+        {pg.slice.map((s) => <tr key={s.id}><Td className="font-semibold">{s.number}</Td><Td>{s.title}{s.blind && <EyeOff className="ml-1.5 inline h-3.5 w-3.5 text-outline" aria-label="Blind count" />}</Td><Td><Badge tone={TONE[s.status]}>{s.status}</Badge></Td><Td className="text-xs">{(s.assignedTo ?? []).map((a: any) => a.name).join(", ") || "Anyone with access"}</Td><Td right>{s.counted}/{s.lines}</Td><Td className="text-xs">{fmtDateTime(s.createdAt)}<div className="text-outline">{s.createdByName}</div></Td><Td className="text-right"><Link href={`/admin/stocktakes/?id=${s.id}`}><Button size="sm" variant="ghost">Open</Button></Link></Td></tr>)}
+      </Table>)}<Pagination page={pg.page} pages={pg.pages} total={pg.total} size={pg.size} onPage={pg.setPage} /></Card>
     <Modal open={!!mk} onClose={() => setMk(null)} title="New stocktake" footer={<><Button variant="ghost" onClick={() => setMk(null)}>Cancel</Button><Button loading={busy} onClick={start}>Start</Button></>}>
       {mk && <div className="space-y-3"><Field label="Title" hint="Optional"><Input value={mk.title} onChange={(e) => setMk({ ...mk, title: e.target.value })} placeholder="Weekly count" /></Field>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={mk.blind} onChange={(e) => setMk({ ...mk, blind: e.target.checked })} /><span>Blind count <span className="text-ink-variant">· counters do not see the expected quantity until they submit</span></span></label>
