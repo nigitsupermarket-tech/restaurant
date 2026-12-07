@@ -17,7 +17,7 @@ function Form() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [show, setShow] = useState(false); const [err, setErr] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr("");
-    try { const me = await login(email.trim(), password); router.replace(safeRedirect(q.get("redirect")) ?? landingFor(me.role)); }
+    try { const me = await login(email.trim(), password); router.replace(safeRedirect(q.get("redirect")) ?? landingFor(me.role, me.station)); }
     catch (x) { setErr(friendlyError(x)); }
   };
   return (

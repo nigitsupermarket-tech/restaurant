@@ -8,6 +8,7 @@ import { friendlyError } from "@/lib/errors";
 import { addToCart, setQty, cartCount, cartTotal, nairaText, type CartLine } from "@/lib/menu";
 import { useMenu } from "@/lib/useMenu";
 import { usePoll } from "@/lib/usePoll";
+import { sentTo } from "@/lib/stations";
 import type { Item, Order } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { toast } from "@/store/toast";
@@ -41,8 +42,8 @@ function TableOrder() {
   const send = async () => {
     setSending(true);
     try {
-      await post(rs("/orders"), { tableId: id, customerName: customer, customerPhone: phone, note, items: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.note ? { note: l.note } : {}) })) });
-      toast.ok("Sent to the kitchen"); setCart([]); setCustomer(""); setPhone(""); setNote(""); setSheet(null); router.push("/floor/");
+      const made = await post<{ tickets?: Order[] }>(rs("/orders"), { tableId: id, customerName: customer, customerPhone: phone, note, items: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, ...(l.note ? { note: l.note } : {}) })) });
+      toast.ok(`Sent to the ${sentTo(made.tickets ?? []).toLowerCase()}`); // food → kitchen, drinks → bar; each station prints its own slip setCart([]); setCustomer(""); setPhone(""); setNote(""); setSheet(null); router.push("/floor/");
     } catch (e) { toast.err(friendlyError(e)); } finally { setSending(false); }
   };
   const onStatus = async (o: Order, to: string, reason?: string) => { try { await patch(rs(`/orders/${o.id}/status`), { status: to, ...(reason && { reason }) }); await loadOpen(); } catch (e) { toast.err(friendlyError(e)); await loadOpen(); } };
@@ -78,9 +79,9 @@ function TableOrder() {
               <input value={customer} onChange={(e) => setCustomer(e.target.value)} maxLength={80} placeholder="Customer name" className={input} />
               <input value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={30} inputMode="tel" placeholder="Phone (optional)" className={input} />
             </div>
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder="Note for the kitchen (whole order)" className={`${input} mt-3`} />
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder="Note for the kitchen / bar (whole order)" className={`${input} mt-3`} />
             <div className="mt-4 flex items-center justify-between"><span className="text-lg font-bold num">{nairaText(total, sym)}</span>
-              <Button loading={sending} disabled={!cart.length} onClick={send} className="!px-6"><Send className="h-4 w-4" />Send to kitchen</Button></div>
+              <Button loading={sending} disabled={!cart.length} onClick={send} className="!px-6"><Send className="h-4 w-4" />Send order</Button></div>
           </>
         )}
       </div>

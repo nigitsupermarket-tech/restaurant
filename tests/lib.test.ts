@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { stationOf, onlyStation, stationCounts, sentTo, wantsAutoPrint, AUTO_PRINT_WINDOW_MS } from "../src/lib/stations";
+import { ticketHtml, esc } from "../src/lib/printTicket";
 import { sectionsOf, visibleItems, price, label, blurb, addToCart, setQty, cartTotal, cartCount, landingFor, actionsFor, hasNewTickets, minutesSince, nairaText } from "../src/lib/menu";
 
 const cats: any[] = [
@@ -58,5 +60,31 @@ import { makeCache, isFresh } from "../src/lib/cache";
   a.set("menu", 1); mem.set("rs_me", "keep"); a.bustAll(); assert.equal(a.getStale("tables"), undefined); assert.equal(a.getStale("menu"), undefined); assert.deepEqual(b.getStale("tables"), [9], "busting one user leaves others"); assert.equal(mem.get("rs_me"), "keep", "unrelated keys untouched");
   const broken: any = { ...store, setItem: () => { throw new Error("quota"); } }; assert.doesNotThrow(() => makeCache(broken, "u1").set("x", 1), "a full storage never breaks the app");
   assert.ok(isFresh(1000, 5000, 3000) && !isFresh(1000, 5000, 6000) && !isFresh(5000, 5000, 1000), "fresh: young, and not from the future");
+}
+// ── bar and kitchen ──
+{
+  assert.equal(stationOf({}), "KITCHEN", "old tickets are the kitchen's"); assert.equal(stationOf({ station: "BAR" }), "BAR"); assert.equal(stationOf({ station: "junk" }), "KITCHEN");
+  const t: any[] = [{ id: "1", station: "BAR" }, { id: "2", station: "KITCHEN" }, { id: "3" }, { id: "4", station: "BAR" }];
+  assert.deepEqual(onlyStation(t, "BAR").map((x) => x.id), ["1", "4"]); assert.deepEqual(onlyStation(t, "KITCHEN").map((x) => x.id), ["2", "3"]); assert.deepEqual(stationCounts(t), { KITCHEN: 2, BAR: 2 });
+  assert.equal(sentTo([{ station: "BAR" }, { station: "KITCHEN" }]), "Kitchen and Bar"); assert.equal(sentTo([{ station: "BAR" }]), "Bar"); assert.equal(sentTo([{ station: "KITCHEN" }, { station: "KITCHEN" }]), "Kitchen"); assert.equal(sentTo([]), "Kitchen");
+  assert.equal(landingFor("KITCHEN", "BAR"), "/bar/"); assert.equal(landingFor("KITCHEN", null), "/kitchen/"); assert.equal(landingFor("KITCHEN", "KITCHEN"), "/kitchen/"); assert.equal(landingFor("WAITER", "BAR"), "/floor/", "only a kitchen account is placed by station");
+  const now = Date.parse("2026-12-07T10:00:00Z"); const fresh = new Date(now - 60_000).toISOString();
+  const tk = (x: any = {}) => ({ station: "BAR", printedAt: null, status: "NOT_ATTENDED", createdAt: fresh, ...x });
+  assert.equal(wantsAutoPrint(tk(), now), true); assert.equal(wantsAutoPrint(tk({ station: null }), now), false, "old ticket"); assert.equal(wantsAutoPrint(tk({ printedAt: fresh }), now), false);
+  assert.equal(wantsAutoPrint(tk({ status: "SERVED" }), now), false); assert.equal(wantsAutoPrint(tk({ createdAt: new Date(now - AUTO_PRINT_WINDOW_MS - 1).toISOString() }), now), false);
+
+  // the slip
+  const order: any = { number: "RO-261207-AB12", tableName: "Table 4", waiterName: "Wendy <b>", createdAt: "2026-12-07T09:15:00Z", station: "BAR", customerName: "Ada & Bola", note: "Birthday <3", total: 6500,
+    items: [{ itemId: "1", name: "Cola", qty: 3, price: 1000, note: "no ice" }, { itemId: "2", name: "Beer \"Star\"", qty: 1, price: 3500 }] };
+  const h = ticketHtml(order, { restaurant: "Little Sicily", showPrices: true, sym: "₦", now: new Date("2026-12-07T09:16:00Z") });
+  assert.ok(h.includes(">Bar<") && !h.includes(">Kitchen<"), "the station is the big word on the slip"); assert.ok(h.includes("RO-261207-AB12") && h.includes("Table 4") && h.includes("Little Sicily"));
+  assert.ok(h.includes("3&times;") && h.includes("Cola") && h.includes("&raquo; no ice") && h.includes("NOTE: Birthday &lt;3"));
+  assert.ok(h.includes("Wendy &lt;b&gt;") && h.includes("Ada &amp; Bola") && !h.includes("<b>"), "anything typed by a person is escaped"); assert.ok(h.includes("Beer &quot;Star&quot;"));
+  assert.ok(h.includes("₦6,500") && h.includes("₦3,000") && h.includes("TOTAL"), "prices and total when asked");
+  const np = ticketHtml(order, { showPrices: false }); assert.ok(!np.includes("TOTAL") && !np.includes("₦"), "no prices when switched off");
+  assert.ok(!h.includes("REPRINT") && ticketHtml(order, { reprint: true, copy: 2 }).includes("REPRINT #2"));
+  assert.ok(ticketHtml({ ...order, station: undefined }, {}).includes(">Kitchen<"), "an old ticket prints as the kitchen's");
+  assert.ok(ticketHtml({ ...order, source: "GUEST" }, {}).includes("Guest (QR code)")); assert.ok(h.includes("@page { size: 80mm auto"), "till-roll width");
+  assert.equal(esc(`<a href="x">'&`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;"); assert.ok(ticketHtml({ ...order, items: [] }, {}).includes("(no items)"));
 }
 console.log("restaurant lib: all tests passed");

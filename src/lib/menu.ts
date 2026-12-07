@@ -51,10 +51,10 @@ export const cartCount = (cart: Pick<Line, "qty">[]) => cart.reduce((a, l) => a 
 
 // ── roles ──
 /** Where each role lands after signing in. */
-export function landingFor(role: string): string {
+export function landingFor(role: string, station?: string | null): string {
   switch (role) {
     case "WAITER": return "/floor/";
-    case "KITCHEN": return "/kitchen/";
+    case "KITCHEN": return station === "BAR" ? "/bar/" : "/kitchen/"; // a kitchen account locked to the bar opens the bar
     case "ACCOUNTANT": return "/admin/";
     case "ADMIN": case "MANAGER": return "/home/";
     default: return "/login/";

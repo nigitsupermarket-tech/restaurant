@@ -12,6 +12,21 @@ Static Next.js export (same stack and look as the warehouse). It talks to the sa
 | Admin | `/home/` | Everything, plus staff, settings, email (Resend) |
 | Accountant | `/admin/` | Dashboard only, view only: orders, reports, kitchen stock |
 
+## Bar and kitchen, and printing the slips
+
+**Where an order goes.** Every item is prepared at the **Kitchen** or the **Bar**. It is decided in this order: the item's own setting, its category's setting, its section's setting, then the section's name (Drinks, Wines, Beers, Cocktails, Coffee & Tea, Juices… go to the bar; everything else goes to the kitchen). Set it in **Admin → Menu** ("Prepared at" on a category or on one item); the menu list shows where each item goes.
+
+**One send, one slip per station.** When the waiter (or a guest on the table QR code) sends an order with food and drinks, it becomes two tickets: one for the kitchen, one for the bar. Each has its own number, status, total and slip. Discounts, refunds and cancellations work on the ticket as before.
+
+**Screens.** `/kitchen/` and `/bar/` show only their own station's tickets. A manager or admin sees both (tabs). A kitchen account can be locked to one station in **Admin → Staff → Works at**, so bar staff only see and update bar tickets.
+
+**Printing.** The slip prints on the kitchen or bar screen itself, a few seconds after the waiter presses Send (the screen checks every 5 seconds). On the computer next to each printer:
+1. Open `/kitchen/` (or `/bar/`) and tick **Print new … tickets on this device**. Use **Print a test slip** to check the paper.
+2. For printing with no dialog, start Chrome or Edge with the printer as the default printer and the `--kiosk-printing` flag, for example `chrome.exe --kiosk-printing https://littlesicily.nigittriple.com/bar/`. Without the flag the browser asks to confirm each slip.
+3. The slip is built for 80 mm till-roll paper. "Show prices on the slip" switches the prices and total on or off.
+
+Only one screen prints each ticket (the server hands out the print once), a ticket is never printed twice by itself, and tickets that already existed before this was switched on are not printed. A jam or a lost slip: open the ticket and press **Print again** (counted, and written on the order's history). A screen that was off prints tickets that came in during the last 30 minutes when it comes back; older ones need **Print again**. Leave auto-print **off** on phones and on screens that are not next to the printer.
+
 ## QR codes (Admin → Tables)
 Every table has two codes. Print them from the QR button on a table, or **Print customer QR codes / Print staff QR codes** for all tables (A4 sheets, 2 per row).
 | Code | Opens | Who |

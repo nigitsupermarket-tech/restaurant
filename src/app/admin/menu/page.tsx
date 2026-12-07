@@ -5,6 +5,7 @@ import { get, post, put, del, upload, rs, MASTER_TTL } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
 import { useLoad } from "@/lib/useLoad";
 import { byOrder, price } from "@/lib/menu";
+import { STATION_LABEL } from "@/lib/stations";
 import type { Cat, Item } from "@/lib/types";
 import { toast } from "@/store/toast";
 import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Textarea, cx } from "@/components/ui";
@@ -17,13 +18,14 @@ export default function MenuAdmin() {
   const kids = (id: string) => byOrder((cats.data ?? []).filter((c) => c.parentId === id) as any) as Cat[];
   const shown = useMemo(() => { const all = items.data ?? []; if (!sel) return all; const ids = new Set([sel, ...(cats.data ?? []).filter((c) => c.parentId === sel).map((c) => c.id)]); return all.filter((i) => ids.has(i.categoryId)); }, [items.data, cats.data, sel]);
   const nameOf = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? "—";
+  const catStation = (id?: string) => cats.data?.find((c) => c.id === id)?.effectiveStation;
   const reloadAll = () => { cats.reload(); items.reload(); };
 
-  const saveCat = async () => { if (!cat) return; setBusy(true); try { const b = { name: cat.name, nameIt: cat.nameIt ?? "", parentId: cat.parentId ?? "", sortOrder: cat.sortOrder ?? 0, isActive: cat.isActive ?? true }; cat.id ? await put(rs(`/categories/${cat.id}`), b) : await post(rs("/categories"), b); setCat(null); toast.ok("Saved"); reloadAll(); } catch (e) { toast.err(friendlyError(e)); } finally { setBusy(false); } };
+  const saveCat = async () => { if (!cat) return; setBusy(true); try { const b = { name: cat.name, nameIt: cat.nameIt ?? "", parentId: cat.parentId ?? "", sortOrder: cat.sortOrder ?? 0, isActive: cat.isActive ?? true, station: cat.station ?? "" }; cat.id ? await put(rs(`/categories/${cat.id}`), b) : await post(rs("/categories"), b); setCat(null); toast.ok("Saved"); reloadAll(); } catch (e) { toast.err(friendlyError(e)); } finally { setBusy(false); } };
   const delCat = async (c: Cat) => { if (!confirm(`Delete "${c.name}"?`)) return; try { await del(rs(`/categories/${c.id}`)); if (sel === c.id) setSel(null); reloadAll(); } catch (e) { toast.err(friendlyError(e)); } };
   const saveItem = async () => {
     if (!it) return; setBusy(true);
-    try { const b = { name: it.name, nameIt: it.nameIt ?? "", description: it.description ?? "", descriptionIt: it.descriptionIt ?? "", price: it.price, categoryId: it.categoryId, image: it.image ?? "", allergens: it.allergens ?? [], isAvailable: it.isAvailable ?? true, warehouseProductId: it.warehouseProductId ?? "" }; it.id ? await put(rs(`/items/${it.id}`), b) : await post(rs("/items"), b); setIt(null); toast.ok("Saved"); items.reload(); }
+    try { const b = { name: it.name, nameIt: it.nameIt ?? "", description: it.description ?? "", descriptionIt: it.descriptionIt ?? "", price: it.price, categoryId: it.categoryId, image: it.image ?? "", allergens: it.allergens ?? [], isAvailable: it.isAvailable ?? true, warehouseProductId: it.warehouseProductId ?? "", station: it.station ?? "" }; it.id ? await put(rs(`/items/${it.id}`), b) : await post(rs("/items"), b); setIt(null); toast.ok("Saved"); items.reload(); }
     catch (e) { toast.err(friendlyError(e)); } finally { setBusy(false); }
   };
   const delItem = async (i: Item) => { if (!confirm(`Delete "${i.name}"? Past orders keep their own copy.`)) return; try { await del(rs(`/items/${i.id}`)); items.reload(); } catch (e) { toast.err(friendlyError(e)); } };
@@ -53,6 +55,7 @@ export default function MenuAdmin() {
             <div key={i.id} className="flex items-center gap-3 p-3">
               {i.image /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={i.image} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-gray-100" />}
               <div className="min-w-0 flex-1"><p className="truncate font-semibold">{i.name}{i.warehouseProductId && <Link2 className="ml-1.5 inline h-3.5 w-3.5 text-brand-600" aria-label="Linked to a warehouse product" />}</p><p className="truncate text-xs text-ink-variant">{nameOf(i.categoryId)} · {i.description}</p></div>
+              {i.effectiveStation && <Badge tone={i.effectiveStation === "BAR" ? "blue" : "gray"}>{STATION_LABEL[i.effectiveStation]}</Badge>}
               <span className="num text-sm font-semibold">{price(i.price)}</span>
               <button onClick={() => toggle(i)} title="Show or hide on the menu"><Badge tone={i.isAvailable ? "green" : "gray"}>{i.isAvailable ? "Available" : "Hidden"}</Badge></button>
               <button aria-label="Edit" onClick={() => setIt(i)} className="rounded p-1.5 hover:bg-gray-100"><Pencil className="h-4 w-4" /></button><button aria-label="Delete" onClick={() => delItem(i)} className="rounded p-1.5 text-error hover:bg-error-soft"><Trash2 className="h-4 w-4" /></button>
@@ -64,6 +67,7 @@ export default function MenuAdmin() {
         {cat && <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3"><Field label="Name (English)"><Input value={cat.name ?? ""} onChange={(e) => setCat({ ...cat, name: e.target.value })} autoFocus /></Field><Field label="Nome (Italiano)"><Input value={cat.nameIt ?? ""} onChange={(e) => setCat({ ...cat, nameIt: e.target.value })} /></Field></div>
           <Field label="Inside" hint="Leave empty for a top section (Drinks, Food, Wines)"><Select value={cat.parentId ?? ""} onChange={(e) => setCat({ ...cat, parentId: e.target.value || null })}><option value="">— Top section —</option>{tops.filter((t) => t.id !== cat.id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
+          <Field label="Prepared at" hint="Orders for this category print at the kitchen or at the bar. Automatic uses the section (Drinks, Wines… go to the bar, the rest to the kitchen)."><Select value={cat.station ?? ""} onChange={(e) => setCat({ ...cat, station: (e.target.value || null) as Cat["station"] })}><option value="">{`Automatic${cat.effectiveStation ? ` (${STATION_LABEL[cat.effectiveStation]})` : ""}`}</option><option value="KITCHEN">Kitchen</option><option value="BAR">Bar</option></Select></Field>
           <Field label="Position"><Input type="number" value={cat.sortOrder ?? 0} onChange={(e) => setCat({ ...cat, sortOrder: Number(e.target.value) })} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cat.isActive ?? true} onChange={(e) => setCat({ ...cat, isActive: e.target.checked })} />Show on the menu</label>
         </div>}
@@ -84,6 +88,7 @@ export default function MenuAdmin() {
           <div className="flex items-center gap-3">{it.image /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={it.image} alt="" className="h-16 w-16 rounded-lg object-cover" /> : <div className="h-16 w-16 rounded-lg bg-gray-100" />}
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold hover:bg-gray-50"><Upload className="h-4 w-4" />Upload photo<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} /></label>
             {it.image && <button className="text-xs text-error underline" onClick={() => setIt({ ...it, image: null })}>Remove</button>}</div>
+          <Field label="Prepared at" hint="Only change this for an item that goes somewhere other than its category (for example an affogato on the Drinks list that the kitchen makes)."><Select value={it.station ?? ""} onChange={(e) => setIt({ ...it, station: (e.target.value || null) as Item["station"] })}><option value="">{`Same as its category${catStation(it.categoryId) ? ` (${STATION_LABEL[catStation(it.categoryId)!]})` : ""}`}</option><option value="KITCHEN">Kitchen</option><option value="BAR">Bar</option></Select></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={it.isAvailable ?? true} onChange={(e) => setIt({ ...it, isAvailable: e.target.checked })} />Available (shown on the menu and can be ordered)</label>
         </div>}
       </Modal>

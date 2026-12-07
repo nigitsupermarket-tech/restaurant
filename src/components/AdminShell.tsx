@@ -4,7 +4,7 @@ import { NotificationBell } from "./NotificationBell";
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Grid3x3, Users, UtensilsCrossed, Boxes, ClipboardList, BarChart3, Settings, LayoutGrid, ChefHat, LogOut, Menu, X, ChevronDown, History, FileCheck2, ClipboardCheck, BookOpen, Truck, PieChart } from "lucide-react";
+import { LayoutDashboard, Grid3x3, Users, UtensilsCrossed, Boxes, ClipboardList, BarChart3, Settings, LayoutGrid, ChefHat, LogOut, Menu, X, ChevronDown, History, FileCheck2, ClipboardCheck, BookOpen, Truck, PieChart, Wine } from "lucide-react";
 import { useAuth } from "@/store/auth";
 import { ROLE_LABEL } from "@/lib/menu";
 import { useMenu } from "@/lib/useMenu";
@@ -41,6 +41,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   { title: "Screens", items: [
     { href: "/floor/", label: "Tables screen", Icon: LayoutGrid, show: (p) => p.canFloor },
     { href: "/kitchen/", label: "Kitchen screen", Icon: ChefHat, show: (p) => p.canKitchen },
+    { href: "/bar/", label: "Bar screen", Icon: Wine, show: (p) => p.canKitchen },
   ] },
 ];
 

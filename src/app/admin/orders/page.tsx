@@ -8,6 +8,7 @@ import { nairaText, STATUS_LABEL } from "@/lib/menu";
 import { fmtDateTime } from "@/lib/time";
 import { useAuth } from "@/store/auth";
 import { toast } from "@/store/toast";
+import { STATION_LABEL, stationOf } from "@/lib/stations";
 import type { Order } from "@/lib/types";
 import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Table, Td } from "@/components/ui";
 
@@ -39,7 +40,7 @@ export default function Orders() {
       <Card>{loading && !data ? <Spinner /> : (
         <Table head={["Ticket", "Table", "When", "Waiter", "Customer", { t: "Total", right: true }, "Status"]} empty={!data?.length}>
           {pg.slice.map((o) => { const net = o.total - (o.discountAmount ?? 0) - (o.refundedAmount ?? 0); return (<Fragment key={o.id}>
-            <tr onClick={() => setOpen(open === o.id ? null : o.id)} className="cursor-pointer hover:bg-surface-low"><Td className="font-semibold">{o.number}</Td><Td>{o.tableName}</Td><Td>{fmtDateTime(o.createdAt)}</Td><Td>{o.waiterName}</Td><Td>{o.customerName ?? "—"}</Td><Td right>{nairaText(o.total)}{(o.discountAmount || o.refundedAmount) ? <div className="text-xs text-outline">net {nairaText(net)}</div> : null}</Td><Td><Badge tone={TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>{o.cancelReview === "PENDING" && <Badge tone="red">Review</Badge>}</Td></tr>
+            <tr onClick={() => setOpen(open === o.id ? null : o.id)} className="cursor-pointer hover:bg-surface-low"><Td className="font-semibold">{o.number}{o.station && <span className="ml-2 text-xs font-normal text-ink-variant">{STATION_LABEL[stationOf(o)]}</span>}</Td><Td>{o.tableName}</Td><Td>{fmtDateTime(o.createdAt)}</Td><Td>{o.waiterName}</Td><Td>{o.customerName ?? "—"}</Td><Td right>{nairaText(o.total)}{(o.discountAmount || o.refundedAmount) ? <div className="text-xs text-outline">net {nairaText(net)}</div> : null}</Td><Td><Badge tone={TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>{o.cancelReview === "PENDING" && <Badge tone="red">Review</Badge>}</Td></tr>
             {open === o.id && <tr><td colSpan={7} className="bg-surface-low px-6 py-3 text-sm">
               <ul>{o.items.map((l, i) => <li key={i}>{l.qty}× {l.name}{l.note ? ` (${l.note})` : ""} — {nairaText(l.qty * l.price)}</li>)}</ul>{o.note && <p className="mt-1 text-amber-ink">Note: {o.note}</p>}
               {o.discountAmount ? <p className="mt-1">{o.discountType === "COMPLIMENTARY" ? "Complimentary" : "Discount"} {nairaText(o.discountAmount)} · “{o.discountReason}” · {o.discountByName}</p> : null}{o.refundedAmount ? <p className="mt-1">Refunded {nairaText(o.refundedAmount)}</p> : null}
