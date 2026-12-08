@@ -28,23 +28,23 @@ export default function Overview() {
       <PageHeader title="Overview" sub={subtitle} actions={d && d.blocks.some((b: string) => ["sales", "losses", "mine"].includes(b)) ? <Select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period"><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></Select> : undefined} />
       {dash.error && <ErrorBox text={dash.error} retry={dash.reload} />}
       {!d ? (dash.loading ? <Spinner /> : null) : <>
-        {d.approvals && <Approvals a={d.approvals} />}
-        {d.sales && <Sales s={d.sales} days={d.days} />}
-        {d.mine && <Mine m={d.mine} kitchen={role === "KITCHEN"} />}
-        {d.operations && <Operations o={d.operations} role={role} />}
+        {d.approvals && <div data-guide="block:approvals"><Approvals a={d.approvals} /></div>}
+        {d.sales && <div data-guide="block:sales"><Sales s={d.sales} days={d.days} /></div>}
+        {d.mine && <div data-guide="block:mine"><Mine m={d.mine} kitchen={role === "KITCHEN"} /></div>}
+        {d.operations && <div data-guide="block:operations"><Operations o={d.operations} role={role} /></div>}
         {(d.stock || d.losses || d.transfers) && <div className="mb-6 grid gap-4 lg:grid-cols-2">
-          {d.stock && <StockBlock s={d.stock} money={role !== "KITCHEN"} />}
-          {d.losses && <Losses l={d.losses} />}
-          {d.transfers && <Transfers t={d.transfers} />}
-          {d.incoming && <Section title="Coming from the warehouse"><p className="text-sm">{d.incoming.transfers ? <><b>{d.incoming.transfers}</b> transfer{d.incoming.transfers > 1 ? "s" : ""} on the way. <Link2 href="/admin/transfers/">Count them in</Link2></> : "Nothing on the way."}</p></Section>}
-          {d.assignedStocktakes && d.assignedStocktakes.length > 0 && <Section title="Stocktakes for you">{d.assignedStocktakes.map((s: any) => <p key={s.id} className="text-sm"><Link2 href={`/admin/stocktakes/?id=${s.id}`}>{s.number} · {s.title}</Link2></p>)}</Section>}
+          {d.stock && <div data-guide="block:stock"><StockBlock s={d.stock} money={role !== "KITCHEN"} /></div>}
+          {d.losses && <div data-guide="block:losses"><Losses l={d.losses} /></div>}
+          {d.transfers && <div data-guide="block:transfers"><Transfers t={d.transfers} /></div>}
+          {d.incoming && <div data-guide="block:incoming"><Section title="Coming from the warehouse"><p className="text-sm">{d.incoming.transfers ? <><b>{d.incoming.transfers}</b> transfer{d.incoming.transfers > 1 ? "s" : ""} on the way. <Link2 href="/admin/transfers/">Count them in</Link2></> : "Nothing on the way."}</p></Section></div>}
+          {d.assignedStocktakes && d.assignedStocktakes.length > 0 && <div data-guide="block:assigned"><Section title="Stocktakes for you">{d.assignedStocktakes.map((s: any) => <p key={s.id} className="text-sm"><Link2 href={`/admin/stocktakes/?id=${s.id}`}>{s.number} · {s.title}</Link2></p>)}</Section></div>}
         </div>}
-        {d.patterns && <Patterns p={d.patterns} />}
+        {d.patterns && <div data-guide="block:patterns"><Patterns p={d.patterns} /></div>}
       </>}
-      {p.canViewOrders && <Card className="p-5"><h2 className="mb-3 font-bold">Open orders</h2>
+      {p.canViewOrders && <div data-guide="block:open"><Card className="p-5"><h2 className="mb-3 font-bold">Open orders</h2>
         {!open ? <Spinner /> : !open.length ? <p className="text-sm text-ink-variant">Nothing open.</p> : (
           <ul className="divide-y divide-gray-100 text-sm">{open.map((o) => <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5"><span><b>{o.tableName}</b> · {o.number} · {fmtTime(o.createdAt)} · {o.waiterName}</span><span className="flex items-center gap-3"><span className="num">{nairaText(o.total)}</span><Badge tone={o.status === "READY" ? "green" : o.status === "ATTENDING" ? "amber" : "red"}>{o.status.replace(/_/g, " ")}</Badge></span></li>)}</ul>)}
-      </Card>}
+      </Card></div>}
     </>
   );
 }

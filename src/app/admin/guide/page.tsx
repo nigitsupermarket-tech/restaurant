@@ -1,9 +1,12 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Bell, ChevronDown } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bell, ChevronDown, PlayCircle } from "lucide-react";
+import { useGuide } from "@/store/guide";
+import { guidesFor, isMuted, setMuted, stepsFor } from "@/lib/guide/content";
 import { useAuth } from "@/store/auth";
-import { Badge, Card, PageHeader } from "@/components/ui";
+import { Badge, Button, Card, PageHeader } from "@/components/ui";
 
 type Role = "ADMIN" | "MANAGER" | "ACCOUNTANT" | "KITCHEN" | "WAITER";
 const ROLE_TEXT: Record<string, string> = { ADMIN: "the owner: you decide on approvals and see everything", MANAGER: "a manager: you run stock, recipes and stocktakes; the owner approves money and corrections", ACCOUNTANT: "the accountant: you can read the numbers, nothing is editable", KITCHEN: "kitchen staff: you work the queue and record usage and wastage", WAITER: "a waiter: you take orders and see your own tickets" };
@@ -73,8 +76,22 @@ export default function Guide() {
   const { me } = useAuth(); const role = (me!.role as Role); const [active, setActive] = useState<string | null>(null); const [openT, setOpenT] = useState<number | null>(0);
   const mine = BLOCKS.filter((b) => b.roles.includes(role)); const sel = mine.find((b) => b.key === active) ?? null;
   const topics = TOPICS.filter((t) => !t.who || t.who.includes(role));
+  const router = useRouter(); const ask = useGuide((s) => s.ask); const ctx = { role: me!.role, policy: me!.policy };
+  const tours = guidesFor(ctx).filter((g) => g.route !== "/welcome");
+  const [off, setOff] = useState(() => { try { return isMuted(localStorage, me!.id); } catch { return false; } });
   return (<>
-    <PageHeader title="Guide" sub={`You are signed in as ${ROLE_TEXT[role] ?? role.toLowerCase()}. This guide only describes what your role can do.`} />
+    <PageHeader title="Guide" sub={`You are signed in as ${ROLE_TEXT[role] ?? role.toLowerCase()}. This guide only describes what your role can do.`}
+      actions={<><Button variant="ghost" onClick={() => router.push("/admin/?tour=1")}>Tour the dashboard</Button><Button onClick={() => ask("/welcome")}><PlayCircle className="h-4 w-4" />Welcome tour</Button></>} />
+
+    <h2 className="mb-2 text-lg font-bold">Guided tours</h2>
+    <Card className="mb-3 p-4"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={off} onChange={(e) => { setOff(e.target.checked); try { setMuted(localStorage, me!.id, e.target.checked); } catch { /* ignore */ } }} />Don’t open tours automatically on a page’s first visit (the ? button still works)</label></Card>
+    <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {tours.map((g) => (
+        <Card key={g.route} className="flex flex-col p-4">
+          <h3 className="font-semibold">{g.title}</h3><p className="mt-1 flex-1 text-sm text-ink-variant">{g.summary}</p><p className="mt-2 text-xs text-outline">{stepsFor(g, ctx).length} steps</p>
+          <Button size="sm" variant="ghost" className="mt-3 self-start" onClick={() => router.push(`${g.route}/?tour=1`)}>Show me</Button>
+        </Card>))}
+    </div>
 
     <Card className="mb-6 p-5">
       <h2 className="text-lg font-bold">Your dashboard, explained</h2>

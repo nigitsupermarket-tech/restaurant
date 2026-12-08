@@ -1,6 +1,7 @@
 "use client";
 import { Credit } from "./Credit";
 import { NotificationBell } from "./NotificationBell";
+import { GuideRoot, HelpButton } from "./Guide";
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -55,14 +56,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const isOn = (href: string) => (href === "/admin/" ? path === "/admin/" || path === "/admin" : norm(path) === norm(href) || (norm(path).startsWith(norm(href) + "/") && !hrefs.some((h) => h !== href && norm(h).length > norm(href).length && (norm(path) === norm(h) || norm(path).startsWith(norm(h) + "/")))));
 
   const nav = (
-    <nav aria-label="Dashboard" className="flex-1 overflow-y-auto px-3 py-4">
+    <nav aria-label="Dashboard" data-guide="nav" className="flex-1 overflow-y-auto px-3 py-4">
       {GROUPS.map((g) => {
         const items = g.items.filter((i) => i.show(me.policy)); if (!items.length) return null;
         return (
           <div key={g.title} className="mb-5">
             <p className="label px-3 pb-1">{g.title}</p>
             {items.map(({ href, label, Icon }) => (
-              <Link key={href} href={href} className={cx("flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition", isOn(href) ? "bg-brand-50 text-brand-700" : "text-gray-600 hover:bg-gray-50")}>
+              <Link key={href} href={href} data-guide={`nav:${href.replace(/\/$/, "")}`} className={cx("flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition", isOn(href) ? "bg-brand-50 text-brand-700" : "text-gray-600 hover:bg-gray-50")}>
                 <Icon className="h-4 w-4 shrink-0" /><span className="flex-1">{label}</span>
               </Link>))}
           </div>);
@@ -85,8 +86,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <button className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
           <div className="hidden lg:block" />
           <div className="flex items-center gap-1">
-          {me.policy.canAdmin !== false && <NotificationBell />}
-          <div className="relative">
+          {me.policy.canAdmin !== false && <span data-guide="bell" className="inline-flex"><NotificationBell /></span>}
+          <HelpButton />
+          <div className="relative" data-guide="usermenu">
             <button onClick={() => setMenu(!menu)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-gray-100" aria-haspopup="menu" aria-expanded={menu}>
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">{me.name.charAt(0).toUpperCase()}</span>
               <span className="hidden text-left leading-tight sm:block"><span className="block text-sm font-medium text-gray-900">{me.name.split(" ")[0]}</span><span className="block text-[11px] text-gray-500">{sub}</span></span>
@@ -96,6 +98,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
               <div role="menu" className="absolute right-0 z-20 mt-2 w-52 rounded-xl border border-gray-100 bg-white py-1 shadow-lg">
                 <div className="border-b border-gray-100 px-4 py-2"><p className="truncate text-sm font-semibold text-gray-900">{me.name}</p><p className="text-xs text-gray-500">{sub}</p></div>
+                <Link href="/admin/guide/" onClick={() => setMenu(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Guide</Link>
                 <a href="/" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">View public menu</a>
                 <button onClick={async () => { setMenu(false); await logout(); router.replace("/login/"); }} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" />Sign out</button>
               </div>
@@ -103,7 +106,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-8">{children}<Credit className="text-ink-variant" /></main>
+        <main data-guide="page-content" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-8">{children}<Credit className="text-ink-variant" /></main>
+        <GuideRoot />
       </div>
     </div>
   );

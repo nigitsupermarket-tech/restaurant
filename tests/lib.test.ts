@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { stationOf, onlyStation, stationCounts, sentTo, wantsAutoPrint, AUTO_PRINT_WINDOW_MS } from "../src/lib/stations";
 import { ticketHtml, esc } from "../src/lib/printTicket";
+import { GUIDES, guideFor, guidesFor, stepsFor, welcome, markSeen, readSeen, shouldAutoStart, isMuted, setMuted } from "../src/lib/guide/content";
 import { sectionsOf, visibleItems, price, label, blurb, addToCart, setQty, cartTotal, cartCount, landingFor, actionsFor, hasNewTickets, minutesSince, nairaText } from "../src/lib/menu";
 
 const cats: any[] = [
@@ -87,4 +88,30 @@ import { makeCache, isFresh } from "../src/lib/cache";
   assert.ok(ticketHtml({ ...order, source: "GUEST" }, {}).includes("Guest (QR code)")); assert.ok(h.includes("@page { size: 80mm auto"), "till-roll width");
   assert.equal(esc(`<a href="x">'&`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;"); assert.ok(ticketHtml({ ...order, items: [] }, {}).includes("(no items)"));
 }
+
+// ── in-app tour: role-sensitive, no broken text, remembered progress ──
+const RP = (o: Record<string, any>) => ({ canViewOrders: true, canViewStock: true, reportScope: "FULL", ...o });
+const R: Record<string, any> = {
+  ADMIN: { role: "ADMIN", policy: RP({ canViewReports: true, canManageSettings: true, canEditStock: true, canRecordUsage: true, canApproveAdjustment: true, canManageRecipes: true, canStocktake: true, canCount: true, canReceive: true }) },
+  MANAGER: { role: "MANAGER", policy: RP({ canViewReports: true, canEditStock: true, canRecordUsage: true, canRequestAdjustment: true, canManageRecipes: true, canStocktake: true, canCount: true, canReceive: true }) },
+  ACCOUNTANT: { role: "ACCOUNTANT", policy: RP({ canViewReports: true, canViewStocktake: true }) },
+  KITCHEN: { role: "KITCHEN", policy: RP({ canViewOrders: false, canRecordUsage: true, canRequestAdjustment: true, canCount: true, canReceive: true, reportScope: "LIMITED" }) },
+  WAITER: { role: "WAITER", policy: { canViewOrders: true, canViewStock: false, reportScope: "NONE" } },
+};
+const gids = new Set<string>(); for (const g of GUIDES) for (const st of g.steps) { assert.ok(!gids.has(st.id), `duplicate step id ${st.id}`); gids.add(st.id); }
+for (const [n, cx] of Object.entries(R)) for (const g of guidesFor(cx)) { assert.ok(stepsFor(g, cx).length > 0, `${n}: ${g.route} has no steps`); for (const st of stepsFor(g, cx)) { assert.ok(st.title.trim().length > 2 && st.body.trim().length > 10, `${n}: ${g.route}/${st.id} empty`); assert.ok(!/undefined|\[object|NaN/.test(st.title + st.body), `${n}: ${g.route}/${st.id} broken text`); } }
+const blocks = (r: string) => stepsFor(guideFor("/admin", R[r])!, R[r]).map((x) => x.target).filter((t) => t?.startsWith("block:"));
+assert.ok(blocks("ADMIN").includes("block:approvals") && blocks("ADMIN").includes("block:patterns"));
+assert.ok(!blocks("MANAGER").includes("block:approvals"), "only the owner has approvals"); assert.ok(blocks("MANAGER").includes("block:sales"));
+assert.deepEqual(blocks("WAITER"), ["block:mine", "block:open"], "a waiter sees only their own work");
+assert.ok(blocks("KITCHEN").includes("block:incoming") && !blocks("KITCHEN").includes("block:sales") && !blocks("KITCHEN").includes("block:losses"), "kitchen: no money blocks");
+assert.ok(!stepsFor(guideFor("/admin", R.KITCHEN)!, R.KITCHEN).some((x) => /worth/.test(x.body)), "kitchen is not told about stock value");
+assert.equal(guideFor("/admin/menu", R.ADMIN), null, "no overview tour on other pages"); assert.equal(guideFor("/admin/stock/movements/", R.ADMIN)?.route, "/admin/stock", "falls back to the parent page, trailing slash ignored");
+assert.equal(guideFor("/admin/settings", R.MANAGER), null); assert.ok(guideFor("/admin/settings/", R.ADMIN)); assert.equal(guideFor("/admin/stock", R.WAITER), null);
+const fix = stepsFor(guideFor("/admin/stock", R.ADMIN)!, R.ADMIN).map((x) => x.body).join(" "), fixM = stepsFor(guideFor("/admin/stock", R.MANAGER)!, R.MANAGER).map((x) => x.body).join(" ");
+assert.match(fix, /approve it from the bell/); assert.match(fixM, /Ask for a correction/);
+const mem: Record<string, string> = {}; const store = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; } };
+const og = guideFor("/admin", R.ADMIN)!; assert.ok(shouldAutoStart(readSeen(store, "u1"), og, false)); markSeen(store, "u1", og);
+assert.ok(!shouldAutoStart(readSeen(store, "u1"), og, false), "seen once, not again"); assert.ok(shouldAutoStart(readSeen(store, "u1"), { ...og, version: og.version + 1 }, false), "a new version shows again");
+assert.ok(!shouldAutoStart({}, og, true), "muted"); setMuted(store, "u1", true); assert.ok(isMuted(store, "u1")); assert.ok(!isMuted(store, "u2")); assert.equal(welcome().route, "/welcome");
 console.log("restaurant lib: all tests passed");
