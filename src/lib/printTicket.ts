@@ -8,9 +8,9 @@ export interface PrintOpts { restaurant?: string; showPrices?: boolean; sym?: st
 export type PrintOrder = Pick<Order, "number" | "tableName" | "items" | "total" | "createdAt" | "waiterName"> & Partial<Pick<Order, "station" | "customerName" | "note" | "source">>;
 
 export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
-const money = (n: number, sym: string) => `${sym}${(Math.round(n * 100) / 100).toLocaleString("en-NG", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
-const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+export const money = (n: number, sym: string) => `${sym}${(Math.round(n * 100) / 100).toLocaleString("en-NG", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+export const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+export const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 /** The whole slip as an HTML page. Pure, so it can be tested and previewed. */
 export function ticketHtml(o: PrintOrder, opts: PrintOpts = {}): string {
@@ -43,7 +43,7 @@ ${lines || '<div class="c">(no items)</div>'}
 ${o.note ? `<div class="whole">NOTE: ${esc(o.note)}</div>` : ""}
 <div class="rule"></div>
 ${opts.showPrices ? `<div class="total"><span>TOTAL</span><span>${esc(money(o.total, sym))}</span></div>` : ""}
-<div class="c foot">Printed ${esc(hhmm(now))}</div>
+<div class="c foot">Printed ${esc(hhmm(now))}<br>Developed by www.calstins.com</div>
 </body></html>`;
 }
 

@@ -7,6 +7,7 @@ import { API_URL, rs } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
 import { addToCart, setQty, cartCount, cartTotal, nairaText, type CartLine } from "@/lib/menu";
 import { GUEST_STATUS, looksLikeToken, splitOrders } from "@/lib/guest";
+import { logoFor } from "@/lib/brand";
 import { useMenu } from "@/lib/useMenu";
 import { usePoll } from "@/lib/usePoll";
 import type { Item, Line } from "@/lib/types";
@@ -109,7 +110,7 @@ function GuestTable() {
 
   return (
     <div className="flex h-[100dvh] flex-col bg-black">
-      <div className="flex items-center justify-center gap-2.5 bg-black px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white/70">{/* eslint-disable-next-line @next/next/no-img-element */}{site.logo && <img src={site.logo} alt={site.name} className="h-6 w-6 rounded object-contain" />}<span>You are at <span className="text-white">{tableName ?? "…"}</span></span></div>
+      <div className="flex items-center justify-center gap-2.5 bg-black px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white/70">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={logoFor(site, true)} alt={site.name} className="h-7 w-auto object-contain" /><span>You are at <span className="text-white">{tableName ?? "…"}</span></span></div>
       <div className="min-h-0 flex-1"><MenuScreen data={data} qty={qty} onAdd={add} onChange={change} bottomBar={bottomBar} overlay={overlay} /></div>
     </div>
   );

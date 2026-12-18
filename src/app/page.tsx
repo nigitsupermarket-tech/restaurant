@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Tablet, Smartphone, LogIn } from "lucide-react";
 import { useMenu } from "@/lib/useMenu";
 import { DeviceFrame, useFramed, type Device } from "@/components/DeviceFrame";
@@ -8,8 +10,20 @@ import { MenuScreen } from "@/components/MenuScreen";
 import { MenuFooter } from "@/components/MenuFooter";
 import { LogoMark } from "@/components/Logo";
 import { Spinner, ErrorBox } from "@/components/ui";
+import { NATIVE_APP } from "@/lib/appMode";
+import { landingFor } from "@/lib/menu";
+import { useAuth } from "@/store/auth";
 
-export default function Home() {
+/** The tablet and desktop apps are for staff: no public menu page, straight to sign-in or to the person's own screen. */
+function AppEntry() {
+  const { me, ready, boot } = useAuth(); const router = useRouter();
+  useEffect(() => { boot(); }, [boot]);
+  useEffect(() => { if (ready) router.replace(me ? landingFor(me.role, me.station) : "/login/"); }, [ready, me, router]);
+  return <div className="grid min-h-screen place-items-center bg-neutral-950"><Spinner /></div>;
+}
+export default function Root() { return NATIVE_APP ? <AppEntry /> : <Home />; }
+
+function Home() {
   const { data, loading, error, reload, site } = useMenu();
   const framed = useFramed(); const [device, setDevice] = useState<Device>("tablet");
   const screen = data ? <MenuScreen data={data} footer={<MenuFooter site={data.site} />} /> : null;

@@ -1,5 +1,6 @@
 // Pure menu helpers (unit-tested): sections, groups, search, language, money, role landing page.
 import type { Cat, Item, Lang, Line } from "./types";
+import { TABLET_BUILD } from "./appMode";
 
 export const byOrder = <T extends { sortOrder?: number; name: string }>(a: T[]) =>
   [...a].sort((x, y) => (x.sortOrder ?? 0) - (y.sortOrder ?? 0) || x.name.localeCompare(y.name));
@@ -51,7 +52,8 @@ export const cartCount = (cart: Pick<Line, "qty">[]) => cart.reduce((a, l) => a 
 
 // ── roles ──
 /** Where each role lands after signing in. */
-export function landingFor(role: string, station?: string | null): string {
+export function landingFor(role: string, station?: string | null, tablet = TABLET_BUILD): string {
+  if (tablet) return "/floor/"; // the tablet app only has the tables
   switch (role) {
     case "WAITER": return "/floor/";
     case "KITCHEN": return station === "BAR" ? "/bar/" : "/kitchen/"; // a kitchen account locked to the bar opens the bar
@@ -62,13 +64,22 @@ export function landingFor(role: string, station?: string | null): string {
 }
 export const ROLE_LABEL: Record<string, string> = { ADMIN: "Admin", MANAGER: "Manager", ACCOUNTANT: "Accountant", WAITER: "Waiter", KITCHEN: "Kitchen" };
 export const STATUS_LABEL: Record<string, string> = { NOT_ATTENDED: "Not attended", ATTENDING: "Being prepared", READY: "Ready", SERVED: "Served", CANCELLED: "Cancelled" };
-/** The buttons each role sees on a ticket (the server enforces the same rules). */
-export function actionsFor(role: string, status: string): { to: string; label: string; tone: "primary" | "soft" | "danger" }[] {
+/** What a status is called. A drink is not prepared like a meal, so on a BAR ticket the words are about serving. */
+export const statusLabel = (status: string, station?: string | null): string =>
+  station === "BAR" ? ({ NOT_ATTENDED: "Waiting", ATTENDING: "Waiting", READY: "Ready to serve" } as Record<string, string>)[status] ?? STATUS_LABEL[status] ?? status : STATUS_LABEL[status] ?? status;
+type Act = { to: string; label: string; tone: "primary" | "soft" | "danger" };
+/** The buttons each role sees on a ticket (the server enforces the same rules). A BAR ticket has no "preparing" step: waiting -> ready to serve -> served. */
+export function actionsFor(role: string, status: string, station?: string | null): Act[] {
   const kitchen = role === "KITCHEN" || role === "MANAGER" || role === "ADMIN";
+  if (station === "BAR") {
+    if ((status === "NOT_ATTENDED" || status === "ATTENDING") && kitchen) return [{ to: "READY", label: "Ready to serve", tone: "primary" }, { to: "SERVED", label: "Mark served", tone: "soft" }, { to: "CANCELLED", label: "Cancel", tone: "danger" }];
+    if (status === "READY") { const out: Act[] = []; if (kitchen || role === "WAITER") out.push({ to: "SERVED", label: "Mark served", tone: "primary" }); if (kitchen) out.push({ to: "NOT_ATTENDED", label: "Back to waiting", tone: "soft" }); return out; }
+    return [];
+  }
   if (status === "NOT_ATTENDED" && kitchen) return [{ to: "ATTENDING", label: "Start preparing", tone: "primary" }, { to: "READY", label: "Mark ready", tone: "soft" }, { to: "CANCELLED", label: "Cancel", tone: "danger" }];
   if (status === "ATTENDING" && kitchen) return [{ to: "READY", label: "Mark ready", tone: "primary" }, { to: "NOT_ATTENDED", label: "Back to not attended", tone: "soft" }, { to: "CANCELLED", label: "Cancel", tone: "danger" }];
   if (status === "READY") {
-    const out: { to: string; label: string; tone: "primary" | "soft" | "danger" }[] = [];
+    const out: Act[] = [];
     if (kitchen || role === "WAITER") out.push({ to: "SERVED", label: "Mark served", tone: "primary" });
     if (kitchen) out.push({ to: "ATTENDING", label: "Back to preparing", tone: "soft" });
     return out;

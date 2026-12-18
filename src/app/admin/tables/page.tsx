@@ -81,9 +81,9 @@ export default function Tables() {
       </Modal>
       </div>
       {sheet && <div className="print-only">
-        {sheet.kinds.map((k, ki) => (
-          <div key={k} className="grid grid-cols-2 gap-4" style={ki > 0 ? { breakBefore: "page" } : undefined}>
-            {sheet.tables.map((t) => <QrCard key={t.id + k} kind={k} table={{ id: t.id, name: t.name, url: "" }} site={site} src={sheet.srcs[`${t.id}:${k}`] ?? null} />)}
+        {sheet.kinds.map((k, _ki) => (
+          <div key={k}>
+            {sheet.tables.map((t) => <div key={t.id + k} className="slip-80"><QrCard kind={k} table={{ id: t.id, name: t.name, url: "" }} site={site} src={sheet.srcs[`${t.id}:${k}`] ?? null} /></div>)}
           </div>))}
       </div>}
     </>

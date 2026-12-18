@@ -1,0 +1,8 @@
+{
+  "appId": "com.littlesicily.orders",
+  "appName": "Little Sicily",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

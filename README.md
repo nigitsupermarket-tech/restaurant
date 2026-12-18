@@ -5,7 +5,7 @@ Static Next.js export (same stack and look as the warehouse). It talks to the sa
 ## Screens
 | Who | Lands on | Can do |
 |---|---|---|
-| Everyone (no login) | `/` | The menu, in a tablet/phone frame on a desktop and full screen on a real tablet or phone. EN/IT switch, search, footer with review, social, allergens, privacy and staff login |
+| Everyone (no login) | `/` | The menu, in a tablet/phone frame on a desktop and full screen on a real tablet or phone. EN/IT switch, search, footer with review, social, allergens, privacy and staff login (the tablet and desktop apps skip this page and open on sign-in) |
 | Waiter | `/floor/` | Table layout, tap a table, order from the menu with customer info, send to the kitchen, mark READY orders served |
 | Kitchen | `/kitchen/` | The same tables with a badge of open orders, a chime on new orders (admin switch), tap a table to update each order |
 | Manager | `/home/` | Choose Tables, Kitchen or Dashboard. Manages menu, tables, stock. Cannot add staff or change settings |
@@ -27,8 +27,11 @@ Static Next.js export (same stack and look as the warehouse). It talks to the sa
 
 Only one screen prints each ticket (the server hands out the print once), a ticket is never printed twice by itself, and tickets that already existed before this was switched on are not printed. A jam or a lost slip: open the ticket and press **Print again** (counted, and written on the order's history). A screen that was off prints tickets that came in during the last 30 minutes when it comes back; older ones need **Print again**. Leave auto-print **off** on phones and on screens that are not next to the printer.
 
+## Tablet app and desktop app (print over Wi-Fi)
+An Android tablet app (tables and orders only, no dashboard) and a Windows desktop app (full screen, every role) send the kitchen and bar slips straight to the two Wi-Fi printers, set in **Admin → Settings → Printers**. Every screen has a **Home** button. See `apps/README.md` for setup, building and troubleshooting.
+
 ## QR codes (Admin → Tables)
-Every table has two codes. Print them from the QR button on a table, or **Print customer QR codes / Print staff QR codes** for all tables (A4 sheets, 2 per row).
+Every table has two codes. Print them from the QR button on a table, or **Print customer QR codes / Print staff QR codes** for all tables (one 80 mm slip per table, like every other printout of the system).
 | Code | Opens | Who |
 |---|---|---|
 | **Customer** | `/t/?k=<secret>`: the menu with an order button for that table, and the list of that table's orders with their status. No sign-in | Guests (stick it on the table) |

@@ -1,0 +1,24 @@
+{
+  "name": "little-sicily-desktop",
+  "version": "1.0.0",
+  "description": "Little Sicily POS: the restaurant app for the Windows POS (full screen, all users, prints to the Wi-Fi printers)",
+  "main": "main.js",
+  "author": "Calstins Ltd",
+  "private": true,
+  "scripts": {
+    "build:web": "node scripts/copy-web.js",
+    "start": "electron .",
+    "kiosk": "electron . --kiosk",
+    "test": "node test/print.test.js",
+    "dist": "npm run build:web && electron-builder --win --x64"
+  },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.littlesicily.pos",
+    "productName": "Little Sicily POS",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "printClient.js", "staticServer.js", "www/**/*", "build/icon.png"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Little Sicily POS" }
+  }
+}

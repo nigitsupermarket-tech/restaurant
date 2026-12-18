@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { stationOf, onlyStation, stationCounts, sentTo, wantsAutoPrint, AUTO_PRINT_WINDOW_MS } from "../src/lib/stations";
 import { ticketHtml, esc } from "../src/lib/printTicket";
 import { GUIDES, guideFor, guidesFor, stepsFor, welcome, markSeen, readSeen, shouldAutoStart, isMuted, setMuted } from "../src/lib/guide/content";
-import { sectionsOf, visibleItems, price, label, blurb, addToCart, setQty, cartTotal, cartCount, landingFor, actionsFor, hasNewTickets, minutesSince, nairaText } from "../src/lib/menu";
+import { sectionsOf, visibleItems, price, label, blurb, addToCart, setQty, cartTotal, cartCount, landingFor, actionsFor, statusLabel, hasNewTickets, minutesSince, nairaText } from "../src/lib/menu";
 
 const cats: any[] = [
   { id: "food", name: "Food", nameIt: "Cibo", parentId: null, sortOrder: 2 }, { id: "drinks", name: "Drinks", nameIt: null, parentId: null, sortOrder: 1 },
@@ -114,4 +114,28 @@ const mem: Record<string, string> = {}; const store = { getItem: (k: string) => 
 const og = guideFor("/admin", R.ADMIN)!; assert.ok(shouldAutoStart(readSeen(store, "u1"), og, false)); markSeen(store, "u1", og);
 assert.ok(!shouldAutoStart(readSeen(store, "u1"), og, false), "seen once, not again"); assert.ok(shouldAutoStart(readSeen(store, "u1"), { ...og, version: og.version + 1 }, false), "a new version shows again");
 assert.ok(!shouldAutoStart({}, og, true), "muted"); setMuted(store, "u1", true); assert.ok(isMuted(store, "u1")); assert.ok(!isMuted(store, "u2")); assert.equal(welcome().route, "/welcome");
+
+// ── tablet app, Home button, logo ──
+import { logoFor, LOGO_BLACK, LOGO_WHITE } from "../src/lib/brand";
+import { tabletAllows, tabletPathOk, APP_MODE } from "../src/lib/appMode";
+assert.equal(APP_MODE, "web", "the plain test build is the website");
+assert.equal(landingFor("WAITER", null, true), "/floor/", "the tablet app always opens on the tables"); assert.equal(landingFor("ADMIN", null, true), "/floor/"); assert.equal(landingFor("MANAGER", null, true), "/floor/");
+assert.equal(landingFor("ADMIN"), "/home/"); assert.equal(landingFor("WAITER"), "/floor/"); assert.equal(landingFor("KITCHEN", "BAR"), "/bar/"); assert.equal(landingFor("ACCOUNTANT"), "/admin/", "web behaviour is unchanged");
+assert.equal(tabletAllows("WAITER"), true); assert.equal(tabletAllows("ADMIN"), true); assert.equal(tabletAllows("KITCHEN"), false); assert.equal(tabletAllows("ACCOUNTANT"), false);
+for (const ok of ["/floor/", "/floor", "/floor/table/", "/login/"]) assert.equal(tabletPathOk(ok), true, ok);
+for (const bad of ["/admin/", "/admin/settings/", "/kitchen/", "/bar/", "/home/", "/t/", "/floor-x/", "/table-orders/"]) assert.equal(tabletPathOk(bad), false, bad);
+assert.equal(logoFor({ logo: null }, true), LOGO_WHITE, "white logo on dark screens"); assert.equal(logoFor({ logo: null }, false), LOGO_BLACK, "black logo on light screens");
+assert.equal(logoFor({ logo: "https://cdn.x/y.png" }, true), "https://cdn.x/y.png", "a logo uploaded in Settings still wins"); assert.equal(logoFor({ logo: "javascript:alert(1)" }, false), LOGO_BLACK, "only real web addresses are used");
+assert.ok(ticketHtml({ number: "RO-1", tableName: "T1", items: [], total: 0, createdAt: new Date().toISOString(), waiterName: "W", station: "BAR" }, {}).includes("Developed by www.calstins.com"), "the browser slip carries the credit line too");
 console.log("restaurant lib: all tests passed");
+
+// ── bar tickets: drinks are not prepared, they go waiting -> ready to serve -> served ──
+{
+  const bar = (r: string, st: string) => actionsFor(r, st, "BAR").map((a) => a.to);
+  assert.deepEqual(bar("KITCHEN", "NOT_ATTENDED"), ["READY", "SERVED", "CANCELLED"]); assert.ok(!bar("ADMIN", "NOT_ATTENDED").includes("ATTENDING"), "no preparing step for drinks");
+  assert.deepEqual(bar("KITCHEN", "READY"), ["SERVED", "NOT_ATTENDED"]); assert.deepEqual(bar("WAITER", "READY"), ["SERVED"]); assert.deepEqual(bar("WAITER", "NOT_ATTENDED"), []);
+  assert.deepEqual(bar("KITCHEN", "ATTENDING"), ["READY", "SERVED", "CANCELLED"], "an old bar ticket stuck in preparing can still be finished");
+  assert.deepEqual(actionsFor("KITCHEN", "NOT_ATTENDED", "KITCHEN").map((a) => a.to), ["ATTENDING", "READY", "CANCELLED"], "the kitchen keeps its preparing step");
+  assert.equal(statusLabel("READY", "BAR"), "Ready to serve"); assert.equal(statusLabel("NOT_ATTENDED", "BAR"), "Waiting"); assert.equal(statusLabel("ATTENDING", "BAR"), "Waiting"); assert.equal(statusLabel("READY", "KITCHEN"), "Ready"); assert.equal(statusLabel("ATTENDING"), "Being prepared"); assert.equal(statusLabel("SERVED", "BAR"), "Served");
+  console.log("bar statuses: ok");
+}

@@ -1,5 +1,6 @@
 "use client";
 import { ReactNode, useEffect, useState } from "react";
+import { NATIVE_APP } from "@/lib/appMode";
 
 export type Device = "tablet" | "phone";
 
@@ -7,6 +8,7 @@ export type Device = "tablet" | "phone";
 export function useFramed(): boolean | null {
   const [f, setF] = useState<boolean | null>(null);
   useEffect(() => {
+    if (NATIVE_APP) { setF(false); return; } // the tablet and desktop apps always fill the screen
     const m = window.matchMedia("(min-width: 1024px) and (pointer: fine)");
     const u = () => setF(m.matches); u();
     m.addEventListener("change", u); return () => m.removeEventListener("change", u);

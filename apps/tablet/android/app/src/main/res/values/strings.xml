@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Little Sicily</string>
+    <string name="title_activity_main">Little Sicily</string>
+    <string name="package_name">com.littlesicily.orders</string>
+    <string name="custom_url_scheme">com.littlesicily.orders</string>
+</resources>

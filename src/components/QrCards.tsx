@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { UtensilsCrossed } from "lucide-react";
 import { qrPng } from "@/lib/qr";
+import { logoFor } from "@/lib/brand";
 import type { Site } from "@/lib/types";
 
 /** The QR image for a link (made in the browser, nothing is sent anywhere). */
@@ -21,10 +21,8 @@ export function QrCard({ kind, table, site, src }: { kind: QrKind; table: QrTabl
     <div className={`break-inside-avoid rounded-2xl border-2 bg-white p-5 text-center ${staff ? "border-dashed border-gray-800" : "border-gray-300"}`} style={{ breakInside: "avoid" }}>
       {staff && <p className="mb-2 rounded-md bg-gray-900 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-white">Staff only · do not give to guests</p>}
       <div className="mb-2 flex items-center justify-center gap-2">
-        {site.logo
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={site.logo} alt="" className="h-8 w-8 object-contain" />
-          : <UtensilsCrossed className="h-6 w-6 text-gray-700" />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoFor(site, false)} alt="" className="h-9 w-auto object-contain" />
         <span className="text-sm font-bold tracking-wide">{site.name}</span>
       </div>
       <p className="text-3xl font-extrabold">{table.name}</p>

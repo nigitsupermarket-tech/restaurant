@@ -8,7 +8,8 @@ import { usePoll } from "@/lib/usePoll";
 import { useBeep } from "@/lib/useBeep";
 import { useMenu } from "@/lib/useMenu";
 import { STATION_LABEL, STATIONS, onlyStation, stationCounts, wantsAutoPrint } from "@/lib/stations";
-import { printTicket, type PrintOrder } from "@/lib/printTicket";
+import type { PrintOrder } from "@/lib/printTicket";
+import { canPrintDirect, loadPrinters, printOrder, printSlip } from "@/lib/printBridge";
 import type { BoardRow, Order, Station } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { toast } from "@/store/toast";
@@ -33,8 +34,8 @@ export function StationScreen({ initial }: { initial: Station }) {
   const [picked, setPicked] = useState<Station>(initial); const station: Station = locked ?? picked;
   const [tables, setTables] = useState<any[] | null>(null); const [all, setAll] = useState<Order[] | null>(null); const [pick, setPick] = useState<string | null>(null);
   const [sound, setSound] = useState(true); const [err, setErr] = useState(""); const seen = useRef<Set<string> | null>(null);
-  const [auto, setAuto] = useState(false); const [prices, setPrices] = useState(true);
-  useEffect(() => { setAuto(flag(K_AUTO, false)); setPrices(flag(K_PRICES, true)); }, []);
+  const [auto, setAuto] = useState(false); const [prices, setPrices] = useState(true); const [direct, setDirect] = useState(false);
+  useEffect(() => { setAuto(flag(K_AUTO, false)); setPrices(flag(K_PRICES, true)); setDirect(canPrintDirect()); }, []);
   useEffect(() => { seen.current = null; setPick(null); }, [station]);   // another station: its first look is not "new"
 
   const opts = () => ({ restaurant: site.name, showPrices: prices, sym: site.currencySymbol });
@@ -66,7 +67,7 @@ export function StationScreen({ initial }: { initial: Station }) {
         asked.current.add(o.id);
         try {
           const r = await post<{ order: Order; claimed: boolean }>(rs(`/orders/${o.id}/print-claim`));
-          if (r.claimed) await printTicket(r.order, opts());
+          if (r.claimed) await printSlip(r.order, opts(), direct ? await loadPrinters() : undefined);
         } catch (e) { asked.current.delete(o.id); toast.err(`Could not print ${o.number}: ${friendlyError(e)}`); break; }
       }
     })().finally(() => { printing.current = false; load(); });
@@ -74,7 +75,7 @@ export function StationScreen({ initial }: { initial: Station }) {
   }, [auto, orders]);
 
   const onStatus = async (o: Order, to: string, reason?: string) => { try { await patch(rs(`/orders/${o.id}/status`), { status: to, ...(reason && { reason }) }); await load(); } catch (e) { toast.err(friendlyError(e)); await load(); } };
-  const onPrint = async (o: Order) => { try { const u = await post<Order>(rs(`/orders/${o.id}/reprint`)); await printTicket(o, { ...opts(), reprint: true, copy: u.printCount ?? undefined }); await load(); } catch (e) { toast.err(friendlyError(e)); } };
+  const onPrint = async (o: Order) => { try { await printOrder(o, opts(), direct ? await loadPrinters() : undefined); await load(); } catch (e) { toast.err(friendlyError(e)); } };
   const chosen = board?.find((t) => t.id === pick);
   const Icon = ICON[station];
 
@@ -96,9 +97,9 @@ export function StationScreen({ initial }: { initial: Station }) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); setFlag(K_AUTO, e.target.checked); }} /><Printer className="h-4 w-4" />Print new {STATION_LABEL[station].toLowerCase()} tickets on this device</label>
           <label className="flex items-center gap-2 text-ink-variant"><input type="checkbox" checked={prices} onChange={(e) => { setPrices(e.target.checked); setFlag(K_PRICES, e.target.checked); }} />Show prices on the slip</label>
-          <button onClick={() => printTicket({ ...SAMPLE, station, createdAt: new Date().toISOString() }, opts()).catch((e) => toast.err(friendlyError(e)))} className="font-semibold text-brand-700 underline">Print a test slip</button>
+          <button onClick={async () => { try { await printSlip({ ...SAMPLE, station, createdAt: new Date().toISOString() }, opts(), direct ? await loadPrinters() : undefined); } catch (e) { toast.err(friendlyError(e)); } }} className="font-semibold text-brand-700 underline">Print a test slip</button>
         </div>
-        <p className="mt-1.5 text-xs text-outline">{auto ? "This device prints each new ticket for this station by itself. Leave it switched on only on the computer next to the printer." : "Off. Switch it on once, on the computer next to the printer. Other screens (a manager's phone) should leave it off, so the printer here gets every slip."}</p>
+        <p className="mt-1.5 text-xs text-outline">{direct ? `This app prints straight to the ${STATION_LABEL[station].toLowerCase()} printer set in Settings, over the Wi-Fi.${auto ? " It also prints each new ticket for this station by itself." : " Switch on the first box to print new tickets by themselves."}` : auto ? "This device prints each new ticket for this station by itself. Leave it switched on only on the computer next to the printer." : "Off. Switch it on once, on the computer next to the printer. Other screens (a manager's phone) should leave it off, so the printer here gets every slip."}</p>
       </section>
 
       {pick && chosen ? (

@@ -24,8 +24,10 @@ body { -webkit-font-smoothing: antialiased; }
 @media print { .no-print { display: none !important; } }
 .print-only { display: none; }
 @media print {
-  @page { size: A4; margin: 10mm; }
+  @page { size: 80mm auto; margin: 0; }   /* every printout of the restaurant system is an 80 mm slip */
   .print-only { display: block !important; }
   .screen-only { display: none !important; }
   html, body { background: #fff !important; }
+  .slip-80 { width: 72mm; margin: 0 auto; padding: 3mm 0 6mm; break-after: page; page-break-after: always; }
+  .slip-80:last-child { break-after: auto; page-break-after: auto; }
 }

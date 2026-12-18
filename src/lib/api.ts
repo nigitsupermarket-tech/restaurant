@@ -17,7 +17,7 @@ export const tokens = {
 // Rarely-changing data (menu, tables, staff, settings) is kept in localStorage so screens and the 5-second kitchen poll
 // do not ask the server again for what the device already has. ANY successful change empties it, and signing out wipes it.
 export const MASTER_TTL = 10 * 60_000;
-export const MENU_KEY = "rs_menu2";
+export const MENU_KEY = "rs_menu3"; // bumped when the old copies held another brand's logo
 const uid = (): string | null => { if (!browser) return null; try { return JSON.parse(localStorage.getItem("rs_me") || "null")?.id ?? null; } catch { return null; } };
 const cache = () => { const u = uid(); return browser && u ? makeCache(localStorage, u) : null; };
 export const bustCache = () => { cache()?.bustAll(); if (browser) try { localStorage.removeItem(MENU_KEY); } catch { /* ignore */ } };

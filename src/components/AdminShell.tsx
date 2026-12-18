@@ -1,13 +1,14 @@
 "use client";
+import { WindowButtons } from "./TopMenu";
 import { Credit } from "./Credit";
 import { NotificationBell } from "./NotificationBell";
 import { GuideRoot, HelpButton } from "./Guide";
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Grid3x3, Users, UtensilsCrossed, Boxes, ClipboardList, BarChart3, Settings, LayoutGrid, ChefHat, LogOut, Menu, X, ChevronDown, History, FileCheck2, ClipboardCheck, BookOpen, Truck, PieChart, Wine } from "lucide-react";
+import { Home, LayoutDashboard, Grid3x3, Users, UtensilsCrossed, Boxes, ClipboardList, BarChart3, Settings, LayoutGrid, ChefHat, LogOut, Menu, X, ChevronDown, History, FileCheck2, ClipboardCheck, BookOpen, Truck, PieChart, Wine } from "lucide-react";
 import { useAuth } from "@/store/auth";
-import { ROLE_LABEL } from "@/lib/menu";
+import { ROLE_LABEL, landingFor } from "@/lib/menu";
 import { useMenu } from "@/lib/useMenu";
 import { LogoMark } from "@/components/Logo";
 import { cx } from "@/components/ui";
@@ -46,17 +47,20 @@ const GROUPS: { title: string; items: Item[] }[] = [
   ] },
 ];
 
+const norm0 = (x: string) => x.replace(/\/$/, "");
 export function AdminShell({ children }: { children: ReactNode }) {
   const { me, logout } = useAuth(); const path = usePathname() ?? ""; const router = useRouter(); const { site } = useMenu();
   const [open, setOpen] = useState(false); const [menu, setMenu] = useState(false);
   useEffect(() => { setOpen(false); }, [path]);
   if (!me) return null;
   const sub = ROLE_LABEL[me.role] ?? me.role;
+  const home = landingFor(me.role, me.station); const hasHome = norm0(home) !== "/admin"; // an accountant's home IS the dashboard
   const hrefs = GROUPS.flatMap((g) => g.items.map((i) => i.href)); const norm = (x: string) => x.replace(/\/$/, "");
   const isOn = (href: string) => (href === "/admin/" ? path === "/admin/" || path === "/admin" : norm(path) === norm(href) || (norm(path).startsWith(norm(href) + "/") && !hrefs.some((h) => h !== href && norm(h).length > norm(href).length && (norm(path) === norm(h) || norm(path).startsWith(norm(h) + "/")))));
 
   const nav = (
     <nav aria-label="Dashboard" data-guide="nav" className="flex-1 overflow-y-auto px-3 py-4">
+      {hasHome && <Link href={home} className="mb-4 flex items-center gap-3 rounded-xl bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-700"><Home className="h-4 w-4 shrink-0" /><span className="flex-1">Home</span></Link>}
       {GROUPS.map((g) => {
         const items = g.items.filter((i) => i.show(me.policy)); if (!items.length) return null;
         return (
@@ -86,7 +90,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <button className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
           <div className="hidden lg:block" />
           <div className="flex items-center gap-1">
+          {hasHome && <Link href={home} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100"><Home className="h-5 w-5" /><span className="hidden sm:inline">Home</span></Link>}
           {me.policy.canAdmin !== false && <span data-guide="bell" className="inline-flex"><NotificationBell /></span>}
+          <WindowButtons />
           <HelpButton />
           <div className="relative" data-guide="usermenu">
             <button onClick={() => setMenu(!menu)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-gray-100" aria-haspopup="menu" aria-expanded={menu}>
